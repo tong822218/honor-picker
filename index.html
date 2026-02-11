@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>王者荣耀选人</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div class="hero__glow"></div>
+        <div class="hero__content">
+          <div class="hero__tag">腊月28 · 家庭赛选人</div>
+          <h1 class="hero__title">王者荣耀 · 队长选人</h1>
+          <p class="hero__sub">动态人员管理 · 队长轮流选人</p>
+        </div>
+      </header>
+
+      <main class="card">
+        <section id="welcome" class="panel">
+          <h2 class="panel__title">欢迎加入选人系统</h2>
+          <p class="panel__hint">填写信息后会自动进入待选池（队长最多2名）</p>
+          <label class="field">
+            <span class="field__label">姓名（必填）</span>
+            <input id="nameInput" class="input" type="text" placeholder="例如：佳佳" />
+          </label>
+          <div class="field">
+            <span class="field__label">角色</span>
+            <div class="option-row">
+              <label class="option">
+                <input type="radio" name="role" value="captain" checked />
+                <span>队长</span>
+              </label>
+              <label class="option">
+                <input type="radio" name="role" value="member" />
+                <span>队员</span>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field__label">可担任位置（多选）</span>
+            <div class="option-grid">
+              <label class="option">
+                <input type="checkbox" name="positions" value="射手" />
+                <span>射手</span>
+              </label>
+              <label class="option">
+                <input type="checkbox" name="positions" value="中单" />
+                <span>中单</span>
+              </label>
+              <label class="option">
+                <input type="checkbox" name="positions" value="对抗" />
+                <span>对抗</span>
+              </label>
+              <label class="option">
+                <input type="checkbox" name="positions" value="打野" />
+                <span>打野</span>
+              </label>
+              <label class="option">
+                <input type="checkbox" name="positions" value="游走" />
+                <span>游走</span>
+              </label>
+            </div>
+          </div>
+          <button id="enterBtn" class="btn btn--primary">进入系统</button>
+          <p id="welcomeError" class="error"></p>
+        </section>
+
+        <section id="main" class="panel hidden">
+          <div class="status">
+            <div class="status__item">
+              <div class="status__label">当前身份</div>
+              <div id="userRole" class="status__value">-</div>
+              <button id="logoutBtn" class="btn btn--ghost">退出登录</button>
+            </div>
+            <div class="status__item">
+              <div class="status__label">当前轮次</div>
+              <div id="roundInfo" class="status__value round-info">
+                <span id="roundText">-</span>
+                <span id="roundCountdown" class="countdown">--:--</span>
+                <button id="resetCountdownBtn" class="btn btn--ghost btn--tiny hidden" type="button">
+                  重置倒计时
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="firstPick" class="first-pick hidden">
+            <div class="first-pick__title">设置先手队伍</div>
+            <div class="first-pick__actions">
+              <button class="btn btn--red" data-first="red">红队先手</button>
+              <button class="btn btn--blue" data-first="blue">蓝队先手</button>
+            </div>
+            <p class="panel__hint">抢红包决定后，由任意队长点击设置</p>
+          </div>
+
+          <div class="teams">
+            <section id="redTeam" class="team team--red">
+              <div class="team__header">
+                <span>红队</span>
+                <span id="redStatus" class="team__status">-</span>
+              </div>
+              <ul id="redList" class="team__list"></ul>
+            </section>
+            <section id="blueTeam" class="team team--blue">
+              <div class="team__header">
+                <span>蓝队</span>
+                <span id="blueStatus" class="team__status">-</span>
+              </div>
+              <ul id="blueList" class="team__list"></ul>
+            </section>
+          </div>
+
+          <section class="panel panel--dark">
+            <div class="panel__header">
+              <h2 class="panel__title">可选队员</h2>
+              <div id="pickHint" class="panel__hint">-</div>
+            </div>
+            <div id="available" class="players"></div>
+          </section>
+
+          <div class="actions">
+            <button id="resetBtn" class="btn btn--ghost">重置选人</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
