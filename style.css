@@ -99,6 +99,11 @@ body {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+  flex-shrink: 1;
+  text-align: right;
+  max-width: 65%;
+  word-break: break-word;
+  line-height: 1.4;
 }
 
 .panel__header {
@@ -337,6 +342,7 @@ body {
 }
 
 .team__item {
+  position: relative;
   padding: 8px 10px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.05);
@@ -344,6 +350,7 @@ body {
   justify-content: space-between;
   align-items: center;
   font-size: 14px;
+  padding-right: 54px;
 }
 
 .team--red.active {
@@ -369,6 +376,8 @@ body {
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.06);
+  position: relative;
+  padding-right: 84px;
 }
 
 .player__meta {
@@ -390,10 +399,44 @@ body {
   min-width: 70px;
 }
 
+.player__actions {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.btn-kick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgba(255, 77, 79, 0.85);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: none;
+}
+
+.player:hover .btn-kick,
+.team__item:hover .btn-kick {
+  display: block;
+}
+
+.host-view .btn-kick {
+  display: block;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+}
+
+#clearCacheBtn {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 @media (min-width: 720px) {

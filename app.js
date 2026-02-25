@@ -27,6 +27,7 @@ const elements = {
   available: document.getElementById("available"),
   pickHint: document.getElementById("pickHint"),
   resetBtn: document.getElementById("resetBtn"),
+  clearCacheBtn: document.getElementById("clearCacheBtn"),
 };
 
 let currentState = loadState();
@@ -39,7 +40,7 @@ function defaultState() {
     firstPickTeam: null,
     pickIndex: 0,
     countdownStart: null,
-    countdownDuration: 120,
+    countdownDuration: 180,
     lastUpdated: 0,
   };
 }
@@ -213,7 +214,7 @@ function ensureCountdownStart(state) {
     return {
       ...latest,
       countdownStart: Date.now(),
-      countdownDuration: latest.countdownDuration || 120,
+      countdownDuration: latest.countdownDuration || 180,
     };
   });
 }
@@ -221,7 +222,14 @@ function ensureCountdownStart(state) {
 function getCountdownData(state) {
   if (!isCountdownActive(state)) return null;
   if (typeof state.countdownStart !== "number") return null;
-  const duration = state.countdownDuration || 120;
+
+  // 自动迁移旧的倒计时设置
+  let duration = state.countdownDuration || 180;
+  if (duration === 120) {
+    duration = 180;
+    logDebug("getCountdownData: migrated countdown 120s → 180s");
+  }
+
   const elapsed = Math.max(0, Math.floor((Date.now() - state.countdownStart) / 1000));
   const remaining = Math.max(0, duration - elapsed);
   return {
@@ -238,9 +246,9 @@ function formatCountdown(seconds) {
 }
 
 function getCountdownTone(elapsed) {
-  if (elapsed >= 110) return "danger";
-  if (elapsed >= 90) return "urgent";
-  if (elapsed >= 60) return "warn";
+  if (elapsed >= 170) return "danger";
+  if (elapsed >= 150) return "urgent";
+  if (elapsed >= 120) return "warn";
   return "normal";
 }
 
@@ -303,23 +311,28 @@ function canPick(user, state) {
 }
 
 function renderTeams(state) {
+  const hostView = isHost(currentUser);
   const redTeam = state.players.filter((p) => p.team === "red");
   const blueTeam = state.players.filter((p) => p.team === "blue");
 
   elements.redList.innerHTML = redTeam
     .map(
       (p) =>
-        `<li class="team__item"><span>${p.name}${p.captain ? "（队长）" : ""}</span><span class="player__meta">${formatPositions(
-          p.positions
-        )}</span></li>`
+        `<li class="team__item" data-name="${p.name}">
+          <span>${p.name}${p.captain ? "（队长）" : ""}</span>
+          <span class="player__meta">${formatPositions(p.positions)}</span>
+          ${hostView ? `<button class="btn-kick" data-name="${p.name}">踢出</button>` : ""}
+        </li>`
     )
     .join("");
   elements.blueList.innerHTML = blueTeam
     .map(
       (p) =>
-        `<li class="team__item"><span>${p.name}${p.captain ? "（队长）" : ""}</span><span class="player__meta">${formatPositions(
-          p.positions
-        )}</span></li>`
+        `<li class="team__item" data-name="${p.name}">
+          <span>${p.name}${p.captain ? "（队长）" : ""}</span>
+          <span class="player__meta">${formatPositions(p.positions)}</span>
+          ${hostView ? `<button class="btn-kick" data-name="${p.name}">踢出</button>` : ""}
+        </li>`
     )
     .join("");
 
@@ -354,7 +367,14 @@ function renderAvailable(state) {
             )}</span></div>
             <div class="player__meta">${player.captain ? "队长" : "队员"}</div>
           </div>
-          ${hostView ? `<button class="${buttonClass}" ${disabled}>${buttonLabel}</button>` : ""}
+          ${
+            hostView
+              ? `<div class="player__actions">
+                  <button class="${buttonClass}" ${disabled}>${buttonLabel}</button>
+                  <button class="btn-kick" data-name="${player.name}">踢出</button>
+                </div>`
+              : ""
+          }
         </div>
       `;
     })
@@ -382,6 +402,7 @@ function render() {
   ensureCountdownStart(currentState);
 
   const hostView = isHost(currentUser);
+  document.body.classList.toggle("host-view", hostView);
 
   elements.firstPick.classList.toggle(
     "hidden",
@@ -397,11 +418,13 @@ function render() {
   } else {
     pickStatus = `当前由${pickTeam === "red" ? "红队" : "蓝队"}选人`;
   }
-  elements.pickHint.textContent = hostView ? pickStatus : `选人由主持人操作 · ${pickStatus}`;
+  elements.pickHint.textContent = hostView ? pickStatus : "选人由主持人操作";
 
   elements.resetBtn.classList.toggle("hidden", !hostView);
   elements.resetBtn.disabled = !hostView;
   elements.resetBtn.textContent = "重置选人";
+
+  elements.clearCacheBtn.classList.toggle("hidden", !hostView);
 
   const canResetCountdown = hostView && isCountdownActive(currentState);
   if (elements.resetCountdownBtn) {
@@ -524,6 +547,22 @@ function handlePick(targetName) {
   });
 }
 
+function handleKick(targetName) {
+  if (!isHost(currentUser)) return;
+  const confirmed = window.confirm(`确认要踢出 ${targetName} 吗？`);
+  if (!confirmed) return;
+  updateState((state) => {
+    const exists = state.players.some((p) => p.name === targetName);
+    if (!exists) return state;
+    const nextPlayers = state.players.filter((p) => p.name !== targetName);
+    logDebug("handleKick: removed", { targetName, before: state.players.length, after: nextPlayers.length });
+    return {
+      ...state,
+      players: nextPlayers,
+    };
+  });
+}
+
 function handleFirstPick(team) {
   if (!isHost(currentUser)) return;
   updateState((state) => {
@@ -585,6 +624,27 @@ function handleReset() {
   });
 }
 
+function handleClearCache() {
+  if (!isHost(currentUser)) return;
+
+  const confirmed = window.confirm("确认要清空所有数据并重新开始吗？这将清除所有选人信息！");
+  if (!confirmed) {
+    logDebug("handleClearCache: cancelled");
+    return;
+  }
+
+  logDebug("handleClearCache: clearing all storage");
+
+  // 清除所有 localStorage
+  localStorage.clear();
+
+  // 清除所有 sessionStorage
+  sessionStorage.clear();
+
+  logDebug("handleClearCache: reloading");
+  location.reload();
+}
+
 function bindEvents() {
   elements.enterBtn.addEventListener("click", handleEnter);
   elements.nameInput.addEventListener("keydown", (event) => {
@@ -594,11 +654,26 @@ function bindEvents() {
   elements.available.addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
+    if (button.classList.contains("btn-kick")) {
+      const kickName = button.dataset.name || event.target.closest(".player")?.dataset.name;
+      if (kickName) handleKick(kickName);
+      return;
+    }
     const container = event.target.closest(".player");
     if (!container) return;
     if (button.disabled) return;
     handlePick(container.dataset.name);
   });
+
+  const teamKickHandler = (event) => {
+    const button = event.target.closest(".btn-kick");
+    if (!button) return;
+    const kickName = button.dataset.name || event.target.closest(".team__item")?.dataset.name;
+    if (kickName) handleKick(kickName);
+  };
+
+  elements.redList.addEventListener("click", teamKickHandler);
+  elements.blueList.addEventListener("click", teamKickHandler);
 
   elements.firstPick.addEventListener("click", (event) => {
     const button = event.target.closest("button");
@@ -608,6 +683,9 @@ function bindEvents() {
   });
 
   elements.resetBtn.addEventListener("click", handleReset);
+  if (elements.clearCacheBtn) {
+    elements.clearCacheBtn.addEventListener("click", handleClearCache);
+  }
   elements.logoutBtn.addEventListener("click", clearUser);
   if (elements.resetCountdownBtn) {
     elements.resetCountdownBtn.addEventListener("click", handleResetCountdown);
